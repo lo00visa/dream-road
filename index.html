@@ -901,6 +901,11 @@ function saveStore() {
 loadStore();
 
 // =====================================================
+// DATA VERSION
+// =====================================================
+const DATA_VERSION = 2; // 递增此数字可强制刷新数据
+
+// =====================================================
 // DEMO DATA
 // =====================================================
 // 从 OneNote 导入的真实梦境（共96条 - 2022-2026）
@@ -1004,6 +1009,13 @@ const ONE_NOTE_DREAMS = [
 ];
 
 function injectDemo() {
+  // 检查版本，版本不匹配时清除旧数据
+  const savedVersion = parseInt(localStorage.getItem('dreamroad_version') || '0');
+  if (savedVersion < DATA_VERSION) {
+    store.dreams = [];
+    localStorage.setItem('dreamroad_version', DATA_VERSION.toString());
+  }
+  
   // 检查是否已有 OneNote 梦境数据（dream_开头）
   const hasOneNote = store.dreams.some(d => d.id && d.id.startsWith('dream_'));
   
