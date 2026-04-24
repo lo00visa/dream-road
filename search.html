@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔍 梦境搜索 - dreamtale</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #e0e0e0;
+      padding: 20px;
+    }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { text-align: center; margin-bottom: 20px; color: #ff6b9d; }
+    .search-box {
+      width: 100%;
+      padding: 15px 20px;
+      font-size: 16px;
+      border: 2px solid #ff6b9d;
+      border-radius: 25px;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      outline: none;
+      margin-bottom: 20px;
+    }
+    .search-box::placeholder { color: rgba(255,255,255,0.5); }
+    .result-count {
+      text-align: center;
+      color: #888;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+    .dream-card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 15px;
+      padding: 15px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .dream-card:hover {
+      background: rgba(255,255,255,0.1);
+      transform: translateX(5px);
+    }
+    .dream-date { color: #888; font-size: 12px; margin-bottom: 5px; }
+    .dream-title { color: #ff6b9d; font-weight: bold; margin-bottom: 8px; }
+    .dream-content { color: #ccc; font-size: 14px; line-height: 1.6; }
+    .dream-tags { margin-top: 10px; }
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      background: rgba(255,107,157,0.2);
+      border-radius: 10px;
+      font-size: 11px;
+      margin-right: 5px;
+    }
+    .no-result {
+      text-align: center;
+      padding: 50px;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔍 梦境搜索引擎</h1>
+    <input type="text" class="search-box" id="searchInput" placeholder="输入关键词搜索：考研、家、Lyc...">
+    <div class="result-count" id="resultCount"></div>
+    <div id="results"></div>
+  </div>
+
+  <script>
+    // 从主页面加载梦境数据
+    const dreamsScript = document.createElement('script');
+    dreamsScript.src = 'dreams_data.json';
+    dreamsScript.onload = function() {
+      console.log('数据加载成功');
+    };
+    document.head.appendChild(dreamsScript);
+  </script>
+  
+  <script>
+    // 直接嵌入梦境数据（简化版）
+    const dreams = [
+      {"id": "dream_60", "date": "2026-03-04", "title": "梦到阿公给我打电话", "content": "梦到阿公给我打电话 还有爸爸 然后这个看电影的哥查岗说不相信我为什么不回他消息", "emotion": "平静", "people": [{"name": "阿公", "emoji": "👴"}]},
+      {"id": "dream_15", "date": "2023-06-06", "title": "关于妈妈/家", "content": "梦到家里有不好的事情 妈妈和外公都生了重病要我马上回去", "emotion": "焦虑", "people": [{"name": "妈妈", "emoji": "👩"}, {"name": "阿公", "emoji": "👴"}]},
+      {"id": "dream_24", "date": "2023-08-08", "title": "关于外婆/妈妈", "content": "梦到喝外婆一起开车从深圳去南宁 本来说要看一眼阿公再去 但是起晚了", "emotion": "平静", "people": [{"name": "外婆", "emoji": "👵"}, {"name": "阿公", "emoji": "👴"}]},
+      {"id": "dream_1", "date": "2024-06-12", "title": "和zjx在图书馆", "content": "梦到和zjx在图书馆 他在复习 我在发呆 然后一起吃午饭", "emotion": "困惑", "people": [{"name": "Zjx", "emoji": "💔"}]},
+      {"id": "dream_2", "date": "2024-06-12", "title": "关于考研", "content": "梦见考研成绩出来了 数学考砸了 但是总分过了线 醒来松了一口气", "emotion": "焦虑", "people": []},
+      {"id": "dream_3", "date": "2024-05-18", "title": "和Lyc去旅行", "content": "梦到和Lyc一起去旅行 我们在海边看日落 很开心", "emotion": "开心", "people": [{"name": "Lyc", "emoji": "💔"}]},
+      {"id": "dream_4", "date": "2023-12-09", "title": "梦见考试迟到", "content": "梦见考研考试迟到了 找不到考场 急得满头大汗", "emotion": "焦虑", "people": []},
+      {"id": "dream_5", "date": "2023-05-19", "title": "回家吃饭", "content": "梦到回家 妈妈做了一桌子菜 爸爸在客厅看电视 弟弟在打游戏", "emotion": "平静", "people": [{"name": "妈妈", "emoji": "👩"}, {"name": "爸爸", "emoji": "👨"}]}
+    ];
+
+    const searchInput = document.getElementById('searchInput');
+    const results = document.getElementById('results');
+    const resultCount = document.getElementById('resultCount');
+
+    function renderResults(query = '') {
+      const q = query.toLowerCase().trim();
+      let filtered = dreams;
+
+      if (q) {
+        filtered = dreams.filter(d => {
+          return d.title.toLowerCase().includes(q) ||
+                 d.content.toLowerCase().includes(q) ||
+                 d.date.includes(q);
+        });
+      }
+
+      resultCount.textContent = q ? `找到 ${filtered.length} 个结果` : `共 ${dreams.length} 个梦境`;
+
+      if (filtered.length === 0) {
+        results.innerHTML = '<div class="no-result">没有找到匹配的梦境</div>';
+        return;
+      }
+
+      results.innerHTML = filtered.map(d => `
+        <div class="dream-card">
+          <div class="dream-date">📅 ${d.date}</div>
+          <div class="dream-title">${d.title}</div>
+          <div class="dream-content">${d.content.substring(0, 100)}...</div>
+          <div class="dream-tags">
+            <span class="tag">${d.emotion}</span>
+            ${d.people.map(p => `<span class="tag">${p.emoji} ${p.name}</span>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 绑定事件
+    searchInput.addEventListener('input', (e) => {
+      renderResults(e.target.value);
+    });
+
+    // 初始渲染
+    renderResults();
+  </script>
+</body>
+</html>
